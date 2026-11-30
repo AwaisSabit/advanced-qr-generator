@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}QRForge — Read &amp; verify{% endblock %}
+{% block content %}
+<h1>Read &amp; verify a QR code</h1>
+<p>Upload a QR image to see what it holds. Give an expected value
+to check the code against it.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/read" enctype="multipart/form-data">
+  <label for="image">QR image (PNG or JPG)</label>
+  <input type="file" name="image" id="image" accept="image/*">
+  <label for="expected">Expected value (optional)</label>
+  <input type="text" name="expected" id="expected" value="{{ expected }}">
+  <button type="submit">Read the code</button>
+</form>
+
+{% if found is not none %}
+  {% if found %}
+    <p>Decoded text:</p>
+    <p><code>{{ decoded }}</code></p>
+    {% if passed is not none %}
+      {% if passed %}
+      <p class="pass">PASS: the code holds the expected value.</p>
+      {% else %}
+      <p class="fail">FAIL: the code holds {{ decoded }}, not {{ expected }}.</p>
+      {% endif %}
+    {% endif %}
+  {% else %}
+    <p class="fail">No QR code could be decoded from that image.</p>
+  {% endif %}
+{% endif %}
+{% endblock %}

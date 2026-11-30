@@ -214,6 +214,33 @@ def create_app() -> Flask:
             form=request.form,
         )
 
+    @app.route("/read", methods=["GET", "POST"])
+    def read():
+        decoded = None
+        found = None
+        expected = ""
+        passed = None
+        error = None
+        if request.method == "POST":
+            from qrforge.decode import decode_qr_image_bytes
+
+            expected = (request.form.get("expected") or "").strip()
+            upload = request.files.get("image")
+            if not upload or not upload.filename:
+                error = "Choose a QR image file to upload."
+            else:
+                try:
+                    decoded = decode_qr_image_bytes(upload.read())
+                except ValueError as exc:
+                    error = str(exc)
+                found = decoded is not None
+                if expected:
+                    passed = decoded == expected
+        return render_template(
+            "read.html", decoded=decoded, found=found,
+            expected=expected, passed=passed, error=error,
+        )
+
     @app.route("/r/<code_id>")
     def redirect_code(code_id: str):
         status, target = resolve_record(code_id)
