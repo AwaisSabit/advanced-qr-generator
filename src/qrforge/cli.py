@@ -27,6 +27,7 @@ from qrforge import __version__
 from qrforge.batch import run_batch
 from qrforge.decode import decode_qr_image, decode_qr_image_multi
 from qrforge.generator import describe_qr, render_terminal, save_qr
+from qrforge.verify import verify_qr_image
 from qrforge.models import QRConfig
 from qrforge.payloads import (
     email_payload,
@@ -149,6 +150,11 @@ def build_parser() -> argparse.ArgumentParser:
     read.add_argument("image", help="PNG or JPG file holding a QR code")
     read.add_argument("--multiple", action="store_true",
                       help="decode every QR code in the image, one per line")
+
+    verify = sub.add_parser(
+        "verify", help="Check a QR image decodes to an expected value.")
+    verify.add_argument("image", help="PNG or JPG file holding a QR code")
+    verify.add_argument("expected", help="the text the code should hold")
     return parser
 
 
@@ -199,6 +205,18 @@ def main(argv=None) -> int:
                 return 1
             print(text)
             return 0
+        if args.command == "verify":
+            passed, decoded = verify_qr_image(args.image, args.expected)
+            if passed:
+                print(f"PASS: {args.image} decodes to the expected value.")
+                return 0
+            if decoded is None:
+                print(f"FAIL: no QR code could be decoded from {args.image}.",
+                      file=sys.stderr)
+            else:
+                print(f"FAIL: {args.image} decodes to {decoded!r}, "
+                      f"not {args.expected!r}.", file=sys.stderr)
+            return 1
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)
             info = describe_qr(config)
