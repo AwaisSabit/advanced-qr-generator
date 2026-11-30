@@ -51,6 +51,10 @@ def row_to_config(row: dict, index: int) -> tuple[QRConfig, str]:
     in the default file name.
     """
     kind = str(row.get("type") or "text").strip().lower()
+    if row.get("template"):
+        from qrforge.templates import apply_template_to_row, get_template
+
+        row = apply_template_to_row(row, get_template(str(row["template"]).strip()))
     try:
         if kind == "wifi":
             data = wifi_payload(

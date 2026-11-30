@@ -85,6 +85,8 @@ def _add_style_args(parser: argparse.ArgumentParser) -> None:
                         help="finder (eye) pattern shape (default: square)")
     parser.add_argument("--frame", default=None,
                         help="caption line under the code, e.g. 'Scan me' (PNG only)")
+    parser.add_argument("--template", default=None,
+                        help="named style preset, e.g. mugazi or ticzen")
     parser.add_argument("--output", "-o", default=None,
                         help="file to write (.svg for vector, otherwise PNG)")
 
@@ -92,7 +94,10 @@ def _add_style_args(parser: argparse.ArgumentParser) -> None:
 def _gradient_colors(args) -> tuple[str, str] | None:
     if not args.gradient_colors:
         return None
-    parts = [part.strip() for part in args.gradient_colors.split(",")]
+    if isinstance(args.gradient_colors, (list, tuple)):
+        parts = [str(part).strip() for part in args.gradient_colors]
+    else:
+        parts = [part.strip() for part in args.gradient_colors.split(",")]
     if len(parts) != 2 or not all(parts):
         raise ValueError(
             "--gradient-colors needs two colours, e.g. '#1a5276,#2980b9'."
@@ -262,6 +267,9 @@ def build_parser() -> argparse.ArgumentParser:
     scans = sub.add_parser("scans", help="Report on QR code scans.")
     scans.add_argument("--days", type=int, default=None,
                        help="only count scans from the last N days")
+
+    templates = sub.add_parser(
+        "templates", help="List the available style templates.")
     return parser
 
 
@@ -270,6 +278,10 @@ def main(argv=None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        if getattr(args, "template", None):
+            from qrforge.templates import apply_template_to_args, get_template
+
+            apply_template_to_args(args, get_template(args.template))
         if args.command == "generate":
             return _emit(args, args.data)
         if args.command == "wifi":
@@ -430,6 +442,15 @@ def main(argv=None) -> int:
             print("\nScans per day:")
             for day, count in report["by_day"].items():
                 print(f"  {day}: {count}")
+            return 0
+        if args.command == "templates":
+            from qrforge.templates import list_templates
+
+            for name, settings in sorted(list_templates().items()):
+                details = ", ".join(
+                    f"{field}={value}" for field, value in settings.items()
+                )
+                print(f"{name}: {details}")
             return 0
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)
