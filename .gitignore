@@ -25,6 +25,11 @@ generated/
 *.qr.png
 /tmp/qrforge-*
 
+# Dynamic QR registry and scan log (live local state, never committed)
+.qrforge/
+registry.json
+scans.jsonl
+
 # Editors / OS
 .vscode/
 .idea/
