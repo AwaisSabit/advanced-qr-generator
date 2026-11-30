@@ -240,6 +240,10 @@ def build_parser() -> argparse.ArgumentParser:
                         help="base URL of the redirect service "
                              "(default: http://127.0.0.1:5000)")
     _add_style_args(create)
+
+    resolve = dyn_sub.add_parser(
+        "resolve", help="Show the current target of a dynamic QR code.")
+    resolve.add_argument("id", help="the short ID of the dynamic QR code")
     return parser
 
 
@@ -339,6 +343,18 @@ def main(argv=None) -> int:
                 else:
                     print(render_terminal(config))
                 return 0
+            if args.dynamic_command == "resolve":
+                status, target = resolve_record(args.id)
+                if status == "ok":
+                    print(target)
+                    return 0
+                if status == "expired":
+                    print(f"Dynamic QR {args.id} has expired.",
+                          file=sys.stderr)
+                else:
+                    print(f"No dynamic QR with ID {args.id!r}.",
+                          file=sys.stderr)
+                return 1
             return 2
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)
