@@ -176,9 +176,36 @@ def create_app() -> Flask:
                             style[field] = value
                 payload = _payload_from_form(request.form)
                 data = payload
-                config = QRConfig(payload, **style)
-                image_uri = qr_image_data_uri(config)
-                verified, decoded = verify_config(config)
+                logo_file = request.files.get("logo")
+                if logo_file and logo_file.filename:
+                    from PIL import Image
+
+                    try:
+                        with Image.open(io.BytesIO(logo_file.read())) as probe:
+                            probe.verify()
+                    except Exception:
+                        raise ValueError(
+                            "The uploaded logo is not a readable image file."
+                        ) from None
+                    logo_file.seek(0)
+                import tempfile
+
+                with tempfile.TemporaryDirectory() as tmp:
+                    if logo_file and logo_file.filename:
+                        logo_path = Path(tmp) / "logo.png"
+                        logo_file.save(logo_path)
+                        style["logo_path"] = str(logo_path)
+                        try:
+                            style["logo_scale"] = float(
+                                request.form.get("logo_scale") or 0.2
+                            )
+                        except ValueError:
+                            raise ValueError(
+                                "Logo scale must be a number."
+                            ) from None
+                    config = QRConfig(payload, **style)
+                    image_uri = qr_image_data_uri(config)
+                    verified, decoded = verify_config(config)
             except (ValueError, KeyError) as exc:
                 error = str(exc)
         return render_template(

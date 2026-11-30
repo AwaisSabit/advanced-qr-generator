@@ -3,7 +3,7 @@
 {% block content %}
 <h1>Generate a QR code</h1>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
-<form method="post" action="/generate">
+<form method="post" action="/generate" enctype="multipart/form-data">
   <label for="kind">What should the code hold?</label>
   <select name="kind" id="kind" onchange="showKind(this.value)">
     <option value="text" {% if form.get('kind', 'text') == 'text' %}selected{% endif %}>Text or URL</option>
@@ -143,6 +143,10 @@
   <input type="text" name="gradient_colors" id="gradient_colors" value="{{ form.get('gradient_colors', '') }}" placeholder="#1a5276,#2980b9">
   <label for="frame">Caption under the code</label>
   <input type="text" name="frame" id="frame" value="{{ form.get('frame', '') }}" placeholder="Scan me">
+  <label for="logo">Logo image (optional, PNG or JPG)</label>
+  <input type="file" name="logo" id="logo" accept="image/*">
+  <label for="logo_scale">Logo size (fraction of the code width, up to 0.3)</label>
+  <input type="text" name="logo_scale" id="logo_scale" value="{{ form.get('logo_scale', '0.2') }}">
   <label for="error_correction">Error correction</label>
   <select name="error_correction" id="error_correction">
     <option value="L">L (7%)</option>
