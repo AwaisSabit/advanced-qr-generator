@@ -249,6 +249,12 @@ def build_parser() -> argparse.ArgumentParser:
         "retarget", help="Point a dynamic QR code at a new target.")
     retarget.add_argument("id", help="the short ID of the dynamic QR code")
     retarget.add_argument("url", help="the new target URL")
+
+    listing = dyn_sub.add_parser(
+        "list", help="List dynamic QR codes with their status.")
+    delete = dyn_sub.add_parser(
+        "delete", help="Delete a dynamic QR code.")
+    delete.add_argument("id", help="the short ID of the dynamic QR code")
     return parser
 
 
@@ -354,7 +360,10 @@ def main(argv=None) -> int:
                     print(target)
                     return 0
                 if status == "expired":
-                    print(f"Dynamic QR {args.id} has expired.",
+                    record = get_record(args.id)
+                    when = record["expires"] if record else "unknown"
+                    print(f"Dynamic QR {args.id} expired on {when}. "
+                          "It no longer resolves to its target.",
                           file=sys.stderr)
                 else:
                     print(f"No dynamic QR with ID {args.id!r}.",
@@ -373,6 +382,28 @@ def main(argv=None) -> int:
                 print("The printed code stays the same — "
                       "no reprint needed.")
                 return 0
+            if args.dynamic_command == "list":
+                records = list_records()
+                if not records:
+                    print("No dynamic QR codes yet.")
+                    return 0
+                print(f"{'ID':<8} {'Status':<8} {'Expires':<20} Target")
+                for record in records:
+                    status = "EXPIRED" if is_expired(record) else "active"
+                    expires = record["expires"] or "-"
+                    name = f" ({record['name']})" if record.get("name") else ""
+                    print(f"{record['id']:<8} {status:<8} {expires:<20} "
+                          f"{record['target']}{name}")
+                return 0
+            if args.dynamic_command == "delete":
+                from qrforge.dynamic import delete_record
+
+                if delete_record(args.id):
+                    print(f"Dynamic QR {args.id} deleted.")
+                    return 0
+                print(f"No dynamic QR with ID {args.id!r}.",
+                      file=sys.stderr)
+                return 1
             return 2
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)
