@@ -21,9 +21,12 @@ from qrforge.payloads import (
     calendar_payload,
     email_payload,
     geo_payload,
+    payment_link_payload,
     phone_payload,
     sms_payload,
+    upi_payload,
     vcard_payload,
+    whatsapp_payload,
     wifi_payload,
 )
 
@@ -40,11 +43,14 @@ __all__ = [
     "calendar_payload",
     "email_payload",
     "geo_payload",
+    "payment_link_payload",
     "phone_payload",
     "sms_payload",
+    "upi_payload",
     "vcard_payload",
     "verify_config",
     "verify_generated",
     "verify_qr_image",
+    "whatsapp_payload",
     "wifi_payload",
 ]

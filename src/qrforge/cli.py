@@ -33,9 +33,12 @@ from qrforge.payloads import (
     calendar_payload,
     email_payload,
     geo_payload,
+    payment_link_payload,
     phone_payload,
     sms_payload,
+    upi_payload,
     vcard_payload,
+    whatsapp_payload,
     wifi_payload,
 )
 from qrforge.styles import MODULE_DRAWERS
@@ -180,6 +183,22 @@ def build_parser() -> argparse.ArgumentParser:
     event.add_argument("--description", default=None)
     _add_style_args(event)
 
+    chat = sub.add_parser("whatsapp", help="QR code that opens a WhatsApp chat.")
+    chat.add_argument("number", help="phone number in international format")
+    chat.add_argument("--message", default=None, help="pre-filled message")
+    _add_style_args(chat)
+
+    upi = sub.add_parser("upi", help="QR code for a UPI payment.")
+    upi.add_argument("--payee-id", required=True, help="UPI ID, e.g. shop@bank")
+    upi.add_argument("--name", default=None, help="payee name")
+    upi.add_argument("--amount", default=None, help="amount to request")
+    upi.add_argument("--note", default=None, help="payment note")
+    _add_style_args(upi)
+
+    pay = sub.add_parser("payment", help="QR code for a payment link.")
+    pay.add_argument("url", help="upi:// link or http(s) payment page URL")
+    _add_style_args(pay)
+
     batch = sub.add_parser("batch", help="QR codes from a CSV or JSON file.")
     batch.add_argument("input", help="CSV or JSON file with one code per row")
     batch.add_argument("--output-dir", default="generated",
@@ -237,6 +256,15 @@ def main(argv=None) -> int:
                     args.location, args.description,
                 ),
             )
+        if args.command == "whatsapp":
+            return _emit(args, whatsapp_payload(args.number, args.message))
+        if args.command == "upi":
+            return _emit(
+                args,
+                upi_payload(args.payee_id, args.name, args.amount, args.note),
+            )
+        if args.command == "payment":
+            return _emit(args, payment_link_payload(args.url))
         if args.command == "batch":
             written = run_batch(args.input, args.output_dir)
             for path in written:

@@ -27,10 +27,15 @@ from pathlib import Path
 from qrforge.generator import save_qr
 from qrforge.models import QRConfig
 from qrforge.payloads import (
+    calendar_payload,
     email_payload,
+    geo_payload,
+    payment_link_payload,
     phone_payload,
     sms_payload,
+    upi_payload,
     vcard_payload,
+    whatsapp_payload,
     wifi_payload,
 )
 
@@ -73,6 +78,32 @@ def row_to_config(row: dict, index: int) -> tuple[QRConfig, str]:
             data = sms_payload(
                 row.get("number", ""), message=row.get("message") or None
             )
+        elif kind == "geo":
+            data = geo_payload(
+                row.get("lat", ""), row.get("lon", ""),
+                query=row.get("query") or None,
+            )
+        elif kind == "event":
+            data = calendar_payload(
+                row.get("title", ""),
+                row.get("start", ""),
+                row.get("end", ""),
+                location=row.get("location") or None,
+                description=row.get("description") or None,
+            )
+        elif kind == "whatsapp":
+            data = whatsapp_payload(
+                row.get("number", ""), message=row.get("message") or None
+            )
+        elif kind == "upi":
+            data = upi_payload(
+                row.get("payee_id", ""),
+                payee_name=row.get("payee_name") or None,
+                amount=row.get("amount") or None,
+                note=row.get("note") or None,
+            )
+        elif kind == "payment":
+            data = payment_link_payload(row.get("url", ""))
         elif kind == "text":
             data = (row.get("data") or "").strip()
             if not data:

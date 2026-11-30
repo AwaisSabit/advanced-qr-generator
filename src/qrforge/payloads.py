@@ -271,3 +271,89 @@ def calendar_payload(
     lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines)
+
+
+def _clean_number(number: str, label: str) -> str:
+    """Strip spaces, dashes and brackets from a phone number and
+    check it is digits (with an optional leading ``+``)."""
+    if not number or not number.strip():
+        raise ValueError(f"A {label} needs a phone number.")
+    cleaned = (
+        number.strip()
+        .replace(" ", "")
+        .replace("-", "")
+        .replace("(", "")
+        .replace(")", "")
+    )
+    if not cleaned.lstrip("+").isdigit():
+        raise ValueError(f"Not a valid phone number: {number!r}.")
+    return cleaned
+
+
+def whatsapp_payload(number: str, message: str | None = None) -> str:
+    """Build a WhatsApp deep link, e.g. ``https://wa.me/923001234567``.
+
+    Phones that scan it open a WhatsApp chat with ``number`` (with
+    the message pre-filled when one is given). The number is kept
+    in international format without the ``+``.
+    """
+    cleaned = _clean_number(number, "WhatsApp link").lstrip("+")
+    payload = f"https://wa.me/{cleaned}"
+    if message:
+        payload += f"?text={_url_quote(message)}"
+    return payload
+
+
+def upi_payload(
+    payee_id: str,
+    payee_name: str | None = None,
+    amount=None,
+    note: str | None = None,
+) -> str:
+    """Build a UPI payment link, e.g. ``upi://pay?pa=shop@bank``.
+
+    Phones that scan it open a payment app with the payee (and
+    amount, when given) already filled in. ``payee_id`` must look
+    like a UPI ID (``name@bank``). ``amount`` must be a positive
+    number when given.
+    """
+    if not payee_id or "@" not in payee_id:
+        raise ValueError(
+            f"Not a valid UPI ID (expected name@bank): {payee_id!r}."
+        )
+    parts = [f"pa={_url_quote(payee_id.strip())}"]
+    if payee_name:
+        parts.append(f"pn={_url_quote(payee_name.strip())}")
+    if amount is not None:
+        try:
+            value = float(amount)
+        except (TypeError, ValueError):
+            raise ValueError(f"Payment amount must be a number, got {amount!r}.") from None
+        if value <= 0:
+            raise ValueError(f"Payment amount must be positive, got {amount!r}.")
+        parts.append(f"am={value:g}")
+    if note:
+        parts.append(f"tn={_url_quote(note)}")
+    return "upi://pay?" + "&".join(parts)
+
+
+def payment_link_payload(url: str) -> str:
+    """Validate a generic payment link and return it unchanged.
+
+    Accepts ``upi://`` links and ``http://``/``https://`` payment
+    pages (JazzCash, Easypaisa, Stripe and similar). Anything
+    else is rejected so a mistyped link fails fast.
+    """
+    if not url or not url.strip():
+        raise ValueError("A payment link must not be empty.")
+    text = url.strip()
+    if not (
+        text.startswith("upi://")
+        or text.startswith("http://")
+        or text.startswith("https://")
+    ):
+        raise ValueError(
+            "A payment link must start with upi://, http:// or https://, "
+            f"got {text!r}."
+        )
+    return text
