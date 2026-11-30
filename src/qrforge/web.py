@@ -287,6 +287,60 @@ def create_app() -> Flask:
             statuses=statuses, error=error, created=created,
         )
 
+    @app.route("/batch", methods=["GET", "POST"])
+    def batch_page():
+        import csv
+        import json
+        import zipfile
+
+        from flask import send_file
+
+        from qrforge.batch import row_to_config
+
+        error = None
+        made = None
+        if request.method == "POST":
+            upload = request.files.get("file")
+            if not upload or not upload.filename:
+                error = "Choose a CSV or JSON file to upload."
+            else:
+                try:
+                    name = upload.filename.lower()
+                    raw = upload.read()
+                    if name.endswith(".csv"):
+                        text = raw.decode("utf-8")
+                        rows = [dict(row) for row in csv.DictReader(io.StringIO(text))]
+                    elif name.endswith(".json"):
+                        rows = json.loads(raw.decode("utf-8"))
+                        if not isinstance(rows, list) or not all(
+                            isinstance(row, dict) for row in rows
+                        ):
+                            raise ValueError(
+                                "A JSON batch file must hold a list of objects."
+                            )
+                    else:
+                        raise ValueError("Upload a .csv or .json file.")
+                    if not rows:
+                        raise ValueError("No rows found in the uploaded file.")
+                    buffer = io.BytesIO()
+                    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+                        for index, row in enumerate(rows, start=1):
+                            config, output = row_to_config(row, index)
+                            if output.lower().endswith(".svg"):
+                                output = output[:-4] + ".png"
+                            image_buffer = io.BytesIO()
+                            generate_image(config).save(image_buffer, format="PNG")
+                            zf.writestr(output, image_buffer.getvalue())
+                    made = len(rows)
+                    buffer.seek(0)
+                    return send_file(
+                        buffer, mimetype="application/zip",
+                        as_attachment=True, download_name="qrforge-batch.zip",
+                    )
+                except (ValueError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+                    error = str(exc)
+        return render_template("batch.html", error=error, made=made)
+
     @app.route("/r/<code_id>")
     def redirect_code(code_id: str):
         status, target = resolve_record(code_id)

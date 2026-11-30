@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}QRForge — Batch{% endblock %}
+{% block content %}
+<h1>Batch generation</h1>
+<p>Upload a CSV or JSON file with one QR code per row, and download
+a ZIP of PNG images.</p>
+<p>Columns: <code>data</code> (or the columns for a special type),
+<code>type</code> (<code>text</code>, <code>wifi</code>,
+<code>vcard</code>, <code>email</code>, <code>phone</code>,
+<code>sms</code>, <code>geo</code>, <code>event</code>,
+<code>whatsapp</code>, <code>upi</code> or <code>payment</code>),
+<code>output</code> for the file name, plus styling columns
+<code>fill_color</code>, <code>back_color</code>,
+<code>module_shape</code>, <code>eye_shape</code>,
+<code>gradient</code>, <code>gradient_colors</code>,
+<code>frame_text</code> and <code>template</code>.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/batch" enctype="multipart/form-data">
+  <label for="file">CSV or JSON file</label>
+  <input type="file" name="file" id="file" accept=".csv,.json">
+  <button type="submit">Generate ZIP</button>
+</form>
+{% if made %}
+<p>Generated {{ made }} QR code(s) — your download should start.</p>
+{% endif %}
+{% endblock %}
