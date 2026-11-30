@@ -20,7 +20,9 @@ class QRConfig:
     needs ``gradient_colors`` — a pair of colours the code fades
     between. A gradient is a styling choice: heavily faded codes
     can be harder for scanners to read, so verification is the
-    honest check.
+    honest check. ``eye_shape`` is the shape of the three finder
+    (eye) patterns: ``square`` (the default), ``rounded`` or
+    ``circle``.
     """
 
     data: str
@@ -34,6 +36,7 @@ class QRConfig:
     logo_scale: float = 0.2
     gradient: str | None = None
     gradient_colors: tuple[str, str] | None = None
+    eye_shape: str = "square"
 
     def __post_init__(self):
         if not self.data:
@@ -64,4 +67,9 @@ class QRConfig:
             raise ValueError("A gradient needs two colours (gradient_colors).")
         if self.gradient is None and self.gradient_colors:
             raise ValueError("gradient_colors needs a gradient to go with it.")
+        if self.eye_shape not in ("square", "rounded", "circle"):
+            raise ValueError(
+                "Eye shape must be one of square, rounded or circle, "
+                f"got {self.eye_shape!r}."
+            )
 

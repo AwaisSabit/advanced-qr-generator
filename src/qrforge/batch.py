@@ -101,6 +101,7 @@ def row_to_config(row: dict, index: int) -> tuple[QRConfig, str]:
         logo_path=(row.get("logo_path") or None),
         gradient=gradient,
         gradient_colors=gradient_colors,
+        eye_shape=(row.get("eye_shape") or "square").strip(),
     )
     return config, output
 

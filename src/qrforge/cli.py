@@ -65,6 +65,9 @@ def _add_style_args(parser: argparse.ArgumentParser) -> None:
                         help="fade the modules between two colours")
     parser.add_argument("--gradient-colors", default=None,
                         help="two colours for a gradient, e.g. '#1a5276,#2980b9'")
+    parser.add_argument("--eye-shape", default="square",
+                        choices=["square", "rounded", "circle"],
+                        help="finder (eye) pattern shape (default: square)")
     parser.add_argument("--output", "-o", default=None,
                         help="file to write (.svg for vector, otherwise PNG)")
 
@@ -93,6 +96,7 @@ def _config_from_args(args, data: str) -> QRConfig:
         logo_scale=args.logo_scale,
         gradient=args.gradient,
         gradient_colors=_gradient_colors(args),
+        eye_shape=args.eye_shape,
     )
 
 
