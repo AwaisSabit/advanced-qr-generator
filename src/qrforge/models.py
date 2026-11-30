@@ -15,7 +15,12 @@ class QRConfig:
     ``back_color`` are any Pillow colour (name or ``#rrggbb``).
     ``module_shape`` is one of ``square``, ``rounded``, ``dots``,
     ``gapped``, ``bars`` or ``bars-horizontal``
-    (see :mod:`qrforge.styles`).
+    (see :mod:`qrforge.styles`). ``gradient`` is one of
+    ``vertical``, ``horizontal``, ``radial`` or ``square`` and
+    needs ``gradient_colors`` — a pair of colours the code fades
+    between. A gradient is a styling choice: heavily faded codes
+    can be harder for scanners to read, so verification is the
+    honest check.
     """
 
     data: str
@@ -27,6 +32,8 @@ class QRConfig:
     module_shape: str = "square"
     logo_path: str | None = None
     logo_scale: float = 0.2
+    gradient: str | None = None
+    gradient_colors: tuple[str, str] | None = None
 
     def __post_init__(self):
         if not self.data:
@@ -46,4 +53,15 @@ class QRConfig:
             "square", "rounded", "dots", "gapped", "bars", "bars-horizontal",
         ):
             raise ValueError(f"Unknown module shape: {self.module_shape!r}.")
+        if self.gradient is not None and self.gradient not in (
+            "vertical", "horizontal", "radial", "square",
+        ):
+            raise ValueError(
+                "Gradient must be one of vertical, horizontal, radial "
+                f"or square, got {self.gradient!r}."
+            )
+        if self.gradient is not None and not self.gradient_colors:
+            raise ValueError("A gradient needs two colours (gradient_colors).")
+        if self.gradient is None and self.gradient_colors:
+            raise ValueError("gradient_colors needs a gradient to go with it.")
 

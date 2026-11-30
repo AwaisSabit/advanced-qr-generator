@@ -83,6 +83,13 @@ def row_to_config(row: dict, index: int) -> tuple[QRConfig, str]:
         raise ValueError(f"Row {index}: {exc}") from None
 
     output = (row.get("output") or "").strip() or f"qr-{index}.png"
+    gradient = (row.get("gradient") or "").strip() or None
+    gradient_colors = None
+    if row.get("gradient_colors"):
+        parts = [part.strip() for part in str(row["gradient_colors"]).split(",")]
+        if len(parts) != 2 or not all(parts):
+            raise ValueError(f"Row {index}: gradient_colors needs two colours.")
+        gradient_colors = (parts[0], parts[1])
     config = QRConfig(
         data,
         error_correction=(row.get("error_correction") or "M").strip().upper(),
@@ -92,6 +99,8 @@ def row_to_config(row: dict, index: int) -> tuple[QRConfig, str]:
         back_color=(row.get("back_color") or "white").strip(),
         module_shape=(row.get("module_shape") or "square").strip(),
         logo_path=(row.get("logo_path") or None),
+        gradient=gradient,
+        gradient_colors=gradient_colors,
     )
     return config, output
 

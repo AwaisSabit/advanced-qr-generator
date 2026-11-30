@@ -7,7 +7,13 @@ styled with dots or rounded modules still scans like the plain one.
 
 from PIL import ImageColor
 from qrcode.image.styledpil import StyledPilImage
-from qrcode.image.styles.colormasks import SolidFillColorMask
+from qrcode.image.styles.colormasks import (
+    HorizontalGradiantColorMask,
+    RadialGradiantColorMask,
+    SolidFillColorMask,
+    SquareGradiantColorMask,
+    VerticalGradiantColorMask,
+)
 from qrcode.image.styles.moduledrawers import (
     CircleModuleDrawer,
     GappedSquareModuleDrawer,
@@ -24,6 +30,15 @@ MODULE_DRAWERS = {
     "gapped": GappedSquareModuleDrawer,
     "bars": VerticalBarsDrawer,
     "bars-horizontal": HorizontalBarsDrawer,
+}
+
+# The qrcode library spells these "Gradiant" — that is its name,
+# not a typo in this file.
+GRADIENT_MASKS = {
+    "vertical": VerticalGradiantColorMask,
+    "horizontal": HorizontalGradiantColorMask,
+    "radial": RadialGradiantColorMask,
+    "square": SquareGradiantColorMask,
 }
 
 def validate_color(color: str) -> tuple[int, int, int]:
@@ -51,20 +66,36 @@ def get_module_drawer(name: str):
         ) from None
 
 
+def get_color_mask(config):
+    """Return the colour mask for ``config``.
+
+    A gradient fades between the two ``gradient_colors`` (first to
+    second, top to bottom for ``vertical``, left to right for
+    ``horizontal``, centre to edge for ``radial``/``square``).
+    Without a gradient the mask is a solid fill colour.
+    """
+    back = validate_color(config.back_color)
+    if config.gradient is None:
+        return SolidFillColorMask(
+            back_color=back,
+            front_color=validate_color(config.fill_color),
+        )
+    first, second = (validate_color(c) for c in config.gradient_colors)
+    return GRADIENT_MASKS[config.gradient](back, first, second)
+
+
 def styled_image(qr, config):
     """Render an already-built ``qrcode.QRCode`` as a styled image.
 
-    Uses the module shape from ``config`` and a solid colour mask
-    for the fill and background colours. (This version of the
-    ``qrcode`` library has no separate eye-pattern drawers, so the
-    finder patterns use the same module shape.)
+    Uses the module shape from ``config`` and a solid or gradient
+    colour mask for the fill and background colours. (This version
+    of the ``qrcode`` library has no separate eye-pattern drawers,
+    so the finder patterns use the same module shape — see
+    :func:`apply_eye_shape` for custom finder eyes.)
     """
     image = qr.make_image(
         image_factory=StyledPilImage,
         module_drawer=get_module_drawer(config.module_shape)(),
-        color_mask=SolidFillColorMask(
-            back_color=validate_color(config.back_color),
-            front_color=validate_color(config.fill_color),
-        ),
+        color_mask=get_color_mask(config),
     )
     return image.convert("RGB")

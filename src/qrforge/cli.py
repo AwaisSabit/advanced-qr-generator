@@ -60,8 +60,24 @@ def _add_style_args(parser: argparse.ArgumentParser) -> None:
                         help="image file to embed in the centre of the code")
     parser.add_argument("--logo-scale", type=float, default=0.2,
                         help="logo width as a fraction of the code width, up to 0.3 (default: 0.2)")
+    parser.add_argument("--gradient", default=None,
+                        choices=["vertical", "horizontal", "radial", "square"],
+                        help="fade the modules between two colours")
+    parser.add_argument("--gradient-colors", default=None,
+                        help="two colours for a gradient, e.g. '#1a5276,#2980b9'")
     parser.add_argument("--output", "-o", default=None,
                         help="file to write (.svg for vector, otherwise PNG)")
+
+
+def _gradient_colors(args) -> tuple[str, str] | None:
+    if not args.gradient_colors:
+        return None
+    parts = [part.strip() for part in args.gradient_colors.split(",")]
+    if len(parts) != 2 or not all(parts):
+        raise ValueError(
+            "--gradient-colors needs two colours, e.g. '#1a5276,#2980b9'."
+        )
+    return (parts[0], parts[1])
 
 
 def _config_from_args(args, data: str) -> QRConfig:
@@ -75,6 +91,8 @@ def _config_from_args(args, data: str) -> QRConfig:
         module_shape=args.shape,
         logo_path=args.logo,
         logo_scale=args.logo_scale,
+        gradient=args.gradient,
+        gradient_colors=_gradient_colors(args),
     )
 
 
