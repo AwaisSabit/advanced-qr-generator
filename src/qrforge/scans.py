@@ -84,3 +84,35 @@ def read_scans(home: str | Path | None = None) -> list[dict]:
         if isinstance(record, dict) and "code_id" in record and "time" in record:
             records.append(record)
     return records
+
+
+def scan_report(days: int | None = None, home: str | Path | None = None) -> dict:
+    """Summarise the scan log.
+
+    Returns ``{"total": n, "by_code": {id: count}, "by_day":
+    {date: count}, "most_scanned": (id, count) or None}``.
+    ``days`` limits the report to scans from the last N days.
+    """
+    from collections import Counter
+
+    records = read_scans(home)
+    if days is not None:
+        cutoff = datetime.now(timezone.utc).date()
+        kept = []
+        for record in records:
+            try:
+                day = datetime.fromisoformat(record["time"]).date()
+            except ValueError:
+                continue
+            if (cutoff - day).days < days:
+                kept.append(record)
+        records = kept
+    by_code = Counter(record["code_id"] for record in records)
+    by_day = Counter(record["time"][:10] for record in records)
+    most = by_code.most_common(1)
+    return {
+        "total": len(records),
+        "by_code": dict(by_code.most_common()),
+        "by_day": dict(sorted(by_day.items())),
+        "most_scanned": most[0] if most else None,
+    }

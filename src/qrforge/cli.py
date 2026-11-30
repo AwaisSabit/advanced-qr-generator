@@ -36,7 +36,7 @@ from qrforge.dynamic import (
     retarget_record,
 )
 from qrforge.generator import describe_qr, render_terminal, save_qr
-from qrforge.scans import code_id_from_text, log_scan
+from qrforge.scans import code_id_from_text, log_scan, scan_report
 from qrforge.verify import verify_qr_image
 from qrforge.models import QRConfig
 from qrforge.payloads import (
@@ -258,6 +258,10 @@ def build_parser() -> argparse.ArgumentParser:
     delete = dyn_sub.add_parser(
         "delete", help="Delete a dynamic QR code.")
     delete.add_argument("id", help="the short ID of the dynamic QR code")
+
+    scans = sub.add_parser("scans", help="Report on QR code scans.")
+    scans.add_argument("--days", type=int, default=None,
+                       help="only count scans from the last N days")
     return parser
 
 
@@ -412,6 +416,21 @@ def main(argv=None) -> int:
                       file=sys.stderr)
                 return 1
             return 2
+        if args.command == "scans":
+            report = scan_report(days=args.days)
+            if report["total"] == 0:
+                print("No scans recorded yet.")
+                return 0
+            print(f"Total scans: {report['total']}")
+            most_id, most_count = report["most_scanned"]
+            print(f"Most scanned: {most_id} ({most_count} scans)")
+            print("\nScans per code:")
+            for code_id, count in report["by_code"].items():
+                print(f"  {code_id}: {count}")
+            print("\nScans per day:")
+            for day, count in report["by_day"].items():
+                print(f"  {day}: {count}")
+            return 0
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)
             info = describe_qr(config)
