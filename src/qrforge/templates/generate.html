@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}QRForge — Generate{% endblock %}
+{% block content %}
+<h1>Generate a QR code</h1>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/generate">
+  <label for="kind">What should the code hold?</label>
+  <select name="kind" id="kind" onchange="showKind(this.value)">
+    <option value="text" {% if form.get('kind', 'text') == 'text' %}selected{% endif %}>Text or URL</option>
+    <option value="wifi" {% if form.get('kind') == 'wifi' %}selected{% endif %}>WiFi network</option>
+    <option value="vcard" {% if form.get('kind') == 'vcard' %}selected{% endif %}>Contact (vCard)</option>
+    <option value="email" {% if form.get('kind') == 'email' %}selected{% endif %}>Email</option>
+    <option value="phone" {% if form.get('kind') == 'phone' %}selected{% endif %}>Phone call</option>
+    <option value="sms" {% if form.get('kind') == 'sms' %}selected{% endif %}>Text message</option>
+    <option value="geo" {% if form.get('kind') == 'geo' %}selected{% endif %}>Map location</option>
+    <option value="event" {% if form.get('kind') == 'event' %}selected{% endif %}>Calendar event</option>
+    <option value="whatsapp" {% if form.get('kind') == 'whatsapp' %}selected{% endif %}>WhatsApp chat</option>
+    <option value="upi" {% if form.get('kind') == 'upi' %}selected{% endif %}>UPI payment</option>
+    <option value="payment" {% if form.get('kind') == 'payment' %}selected{% endif %}>Payment link</option>
+  </select>
+
+  <div id="fields-text">
+    <label for="data">Text or URL</label>
+    <input type="text" name="data" id="data" value="{{ form.get('data', '') }}">
+  </div>
+  <div id="fields-wifi" style="display:none">
+    <label for="ssid">Network name (SSID)</label>
+    <input type="text" name="ssid" id="ssid" value="{{ form.get('ssid', '') }}">
+    <label for="password">Password</label>
+    <input type="text" name="password" id="password" value="{{ form.get('password', '') }}">
+    <label for="security">Security</label>
+    <select name="security" id="security">
+      <option value="WPA">WPA</option>
+      <option value="WEP">WEP</option>
+      <option value="nopass">Open (no password)</option>
+    </select>
+    <label><input type="checkbox" name="hidden" value="1"> Hidden network</label>
+  </div>
+  <div id="fields-vcard" style="display:none">
+    <label for="name">Full name</label>
+    <input type="text" name="name" id="name" value="{{ form.get('name', '') }}">
+    <label for="phone">Phone</label>
+    <input type="text" name="phone" id="phone" value="{{ form.get('phone', '') }}">
+    <label for="email">Email</label>
+    <input type="text" name="email" id="email" value="{{ form.get('email', '') }}">
+    <label for="org">Organisation</label>
+    <input type="text" name="org" id="org" value="{{ form.get('org', '') }}">
+  </div>
+  <div id="fields-email" style="display:none">
+    <label for="address">Email address</label>
+    <input type="text" name="address" id="address" value="{{ form.get('address', '') }}">
+    <label for="subject">Subject</label>
+    <input type="text" name="subject" id="subject" value="{{ form.get('subject', '') }}">
+    <label for="body">Body</label>
+    <input type="text" name="body" id="body" value="{{ form.get('body', '') }}">
+  </div>
+  <div id="fields-phone" style="display:none">
+    <label for="phone_number">Phone number</label>
+    <input type="text" name="phone_number" id="phone_number" value="{{ form.get('phone_number', '') }}">
+  </div>
+  <div id="fields-sms" style="display:none">
+    <label for="sms_number">Phone number</label>
+    <input type="text" name="sms_number" id="sms_number" value="{{ form.get('sms_number', '') }}">
+    <label for="sms_message">Message</label>
+    <input type="text" name="sms_message" id="sms_message" value="{{ form.get('sms_message', '') }}">
+  </div>
+  <div id="fields-geo" style="display:none">
+    <label for="lat">Latitude</label>
+    <input type="text" name="lat" id="lat" value="{{ form.get('lat', '') }}">
+    <label for="lon">Longitude</label>
+    <input type="text" name="lon" id="lon" value="{{ form.get('lon', '') }}">
+    <label for="query">Place name</label>
+    <input type="text" name="query" id="query" value="{{ form.get('query', '') }}">
+  </div>
+  <div id="fields-event" style="display:none">
+    <label for="title">Event title</label>
+    <input type="text" name="title" id="title" value="{{ form.get('title', '') }}">
+    <label for="start">Start (YYYYMMDDTHHMMSS, e.g. 20261225T190000)</label>
+    <input type="text" name="start" id="start" value="{{ form.get('start', '') }}">
+    <label for="end">End</label>
+    <input type="text" name="end" id="end" value="{{ form.get('end', '') }}">
+    <label for="location">Location</label>
+    <input type="text" name="location" id="location" value="{{ form.get('location', '') }}">
+    <label for="description">Description</label>
+    <input type="text" name="description" id="description" value="{{ form.get('description', '') }}">
+  </div>
+  <div id="fields-whatsapp" style="display:none">
+    <label for="wa_number">Phone number</label>
+    <input type="text" name="wa_number" id="wa_number" value="{{ form.get('wa_number', '') }}">
+    <label for="wa_message">Message</label>
+    <input type="text" name="wa_message" id="wa_message" value="{{ form.get('wa_message', '') }}">
+  </div>
+  <div id="fields-upi" style="display:none">
+    <label for="payee_id">UPI ID (name@bank)</label>
+    <input type="text" name="payee_id" id="payee_id" value="{{ form.get('payee_id', '') }}">
+    <label for="payee_name">Payee name</label>
+    <input type="text" name="payee_name" id="payee_name" value="{{ form.get('payee_name', '') }}">
+    <label for="amount">Amount</label>
+    <input type="text" name="amount" id="amount" value="{{ form.get('amount', '') }}">
+    <label for="note">Note</label>
+    <input type="text" name="note" id="note" value="{{ form.get('note', '') }}">
+  </div>
+  <div id="fields-payment" style="display:none">
+    <label for="url">Payment link (upi:// or https://)</label>
+    <input type="text" name="url" id="url" value="{{ form.get('url', '') }}">
+  </div>
+
+  <h2>Styling</h2>
+  <label for="template">Template</label>
+  <select name="template" id="template">
+    <option value="">None</option>
+    <option value="mugazi" {% if form.get('template') == 'mugazi' %}selected{% endif %}>Mugazi Kitchen</option>
+    <option value="ticzen" {% if form.get('template') == 'ticzen' %}selected{% endif %}>TICZEN</option>
+  </select>
+  <label for="fill">Module colour</label>
+  <input type="text" name="fill" id="fill" value="{{ form.get('fill', 'black') }}">
+  <label for="back">Background colour</label>
+  <input type="text" name="back" id="back" value="{{ form.get('back', 'white') }}">
+  <label for="shape">Module shape</label>
+  <select name="shape" id="shape">
+    <option value="square">Square</option>
+    <option value="rounded">Rounded</option>
+    <option value="dots">Dots</option>
+    <option value="gapped">Gapped</option>
+    <option value="bars">Bars</option>
+    <option value="bars-horizontal">Horizontal bars</option>
+  </select>
+  <label for="eye_shape">Finder eye shape</label>
+  <select name="eye_shape" id="eye_shape">
+    <option value="square">Square</option>
+    <option value="rounded">Rounded</option>
+    <option value="circle">Circle</option>
+  </select>
+  <label for="gradient">Gradient</label>
+  <select name="gradient" id="gradient">
+    <option value="">None</option>
+    <option value="vertical">Vertical</option>
+    <option value="horizontal">Horizontal</option>
+    <option value="radial">Radial</option>
+    <option value="square">Square</option>
+  </select>
+  <label for="gradient_colors">Gradient colours (two, comma separated)</label>
+  <input type="text" name="gradient_colors" id="gradient_colors" value="{{ form.get('gradient_colors', '') }}" placeholder="#1a5276,#2980b9">
+  <label for="frame">Caption under the code</label>
+  <input type="text" name="frame" id="frame" value="{{ form.get('frame', '') }}" placeholder="Scan me">
+  <label for="error_correction">Error correction</label>
+  <select name="error_correction" id="error_correction">
+    <option value="L">L (7%)</option>
+    <option value="M" selected>M (15%)</option>
+    <option value="Q">Q (25%)</option>
+    <option value="H">H (30%)</option>
+  </select>
+  <button type="submit">Generate</button>
+</form>
+
+{% if image_uri %}
+<div class="qr">
+  <img src="{{ image_uri }}" alt="Generated QR code">
+  <p><a href="{{ image_uri }}" download="qrforge.png">Download PNG</a></p>
+  {% if verified %}
+  <p class="pass">Verified: this code decodes back to its data.</p>
+  {% else %}
+  <p class="fail">Not verified: this code could not be decoded back
+  (heavily styled codes can be hard to read — try plainer styling).</p>
+  {% endif %}
+  <p><small>Encoded data: {{ data }}</small></p>
+</div>
+{% endif %}
+
+<script>
+function showKind(kind) {
+  var kinds = ["text", "wifi", "vcard", "email", "phone", "sms", "geo",
+               "event", "whatsapp", "upi", "payment"];
+  kinds.forEach(function (k) {
+    var el = document.getElementById("fields-" + k);
+    if (el) el.style.display = (k === kind) ? "block" : "none";
+  });
+}
+showKind(document.getElementById("kind").value);
+</script>
+{% endblock %}
