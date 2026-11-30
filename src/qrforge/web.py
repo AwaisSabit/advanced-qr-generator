@@ -341,6 +341,72 @@ def create_app() -> Flask:
                     error = str(exc)
         return render_template("batch.html", error=error, made=made)
 
+    @app.route("/gallery")
+    def gallery():
+        from qrforge.payloads import vcard_payload, wifi_payload
+        from qrforge.templates import get_template
+
+        examples = []
+
+        def _add(title, description, config):
+            examples.append({
+                "title": title,
+                "description": description,
+                "image_uri": qr_image_data_uri(config),
+                "data": config.data,
+            })
+
+        mugazi = get_template("mugazi")
+        _add(
+            "Mugazi Kitchen menu",
+            "The Mugazi Kitchen brand template: deep red on cream, "
+            "rounded modules and a 'Scan to order' frame.",
+            QRConfig(
+                "https://example.com/mugazi-kitchen/menu",
+                error_correction=mugazi["error_correction"],
+                fill_color=mugazi["fill_color"],
+                back_color=mugazi["back_color"],
+                module_shape=mugazi["module_shape"],
+                eye_shape=mugazi["eye_shape"],
+                frame_text=mugazi["frame_text"],
+            ),
+        )
+        ticzen = get_template("ticzen")
+        _add(
+            "TICZEN store",
+            "The TICZEN brand template: dark gold on ivory, square "
+            "modules, kept dark on light so it still scans.",
+            QRConfig(
+                "https://example.com/ticzen",
+                error_correction=ticzen["error_correction"],
+                fill_color=ticzen["fill_color"],
+                back_color=ticzen["back_color"],
+                module_shape=ticzen["module_shape"],
+                eye_shape=ticzen["eye_shape"],
+                frame_text=ticzen["frame_text"],
+            ),
+        )
+        _add(
+            "Guest WiFi",
+            "A WiFi code for the Mugazi Kitchen guest network — a "
+            "phone that scans it offers to join.",
+            QRConfig(wifi_payload("MugaziKitchen-Guest", "taste123")),
+        )
+        _add(
+            "Contact card",
+            "A vCard code: scan it and the phone offers to save the "
+            "contact.",
+            QRConfig(
+                vcard_payload(
+                    "Awais Sabit", phone="+92 300 1234567",
+                    email="awaissabit@gmail.com", org="Mugazi Kitchen",
+                ),
+                module_shape="rounded",
+                eye_shape="rounded",
+            ),
+        )
+        return render_template("gallery.html", examples=examples)
+
     @app.route("/r/<code_id>")
     def redirect_code(code_id: str):
         status, target = resolve_record(code_id)

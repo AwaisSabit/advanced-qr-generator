@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}QRForge — Gallery{% endblock %}
+{% block content %}
+<h1>Example QR codes</h1>
+<p>Every code below is generated on the fly by the same library the
+command line tool uses — nothing here is a stored image.</p>
+{% for example in examples %}
+<h2>{{ example.title }}</h2>
+<p>{{ example.description }}</p>
+<div class="qr">
+  <img src="{{ example.image_uri }}" alt="{{ example.title }}">
+  <p><small>Encoded data: {{ example.data }}</small></p>
+</div>
+{% endfor %}
+{% endblock %}
