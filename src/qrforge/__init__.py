@@ -18,7 +18,9 @@ from qrforge.generator import describe_qr, generate_image, render_terminal, save
 from qrforge.verify import verify_config, verify_generated, verify_qr_image
 from qrforge.models import QRConfig
 from qrforge.payloads import (
+    calendar_payload,
     email_payload,
+    geo_payload,
     phone_payload,
     sms_payload,
     vcard_payload,
@@ -35,7 +37,9 @@ __all__ = [
     "generate_image",
     "render_terminal",
     "save_qr",
+    "calendar_payload",
     "email_payload",
+    "geo_payload",
     "phone_payload",
     "sms_payload",
     "vcard_payload",

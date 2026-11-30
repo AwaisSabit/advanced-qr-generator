@@ -30,7 +30,9 @@ from qrforge.generator import describe_qr, render_terminal, save_qr
 from qrforge.verify import verify_qr_image
 from qrforge.models import QRConfig
 from qrforge.payloads import (
+    calendar_payload,
     email_payload,
+    geo_payload,
     phone_payload,
     sms_payload,
     vcard_payload,
@@ -162,6 +164,22 @@ def build_parser() -> argparse.ArgumentParser:
     sms.add_argument("--message", default=None)
     _add_style_args(sms)
 
+    geo = sub.add_parser("geo", help="QR code for a map location.")
+    geo.add_argument("--lat", required=True, help="latitude, e.g. 31.5204")
+    geo.add_argument("--lon", required=True, help="longitude, e.g. 74.3587")
+    geo.add_argument("--query", default=None, help="place name to show")
+    _add_style_args(geo)
+
+    event = sub.add_parser("event", help="QR code for a calendar event.")
+    event.add_argument("--title", required=True, help="event title")
+    event.add_argument("--start", required=True,
+                       help="start, e.g. 20261225T190000")
+    event.add_argument("--end", required=True,
+                       help="end, e.g. 20261225T210000")
+    event.add_argument("--location", default=None)
+    event.add_argument("--description", default=None)
+    _add_style_args(event)
+
     batch = sub.add_parser("batch", help="QR codes from a CSV or JSON file.")
     batch.add_argument("input", help="CSV or JSON file with one code per row")
     batch.add_argument("--output-dir", default="generated",
@@ -209,6 +227,16 @@ def main(argv=None) -> int:
             return _emit(args, phone_payload(args.number))
         if args.command == "sms":
             return _emit(args, sms_payload(args.number, args.message))
+        if args.command == "geo":
+            return _emit(args, geo_payload(args.lat, args.lon, args.query))
+        if args.command == "event":
+            return _emit(
+                args,
+                calendar_payload(
+                    args.title, args.start, args.end,
+                    args.location, args.description,
+                ),
+            )
         if args.command == "batch":
             written = run_batch(args.input, args.output_dir)
             for path in written:

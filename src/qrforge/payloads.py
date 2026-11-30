@@ -179,3 +179,95 @@ def sms_payload(number: str, message: str | None = None) -> str:
     if message:
         payload += f"?body={_url_quote(message)}"
     return payload
+
+
+def geo_payload(latitude, longitude, query: str | None = None) -> str:
+    """Build a ``geo:`` payload, e.g. ``geo:31.5204,74.3587``.
+
+    Phones that scan it open the location in a maps app.
+    Latitude must be between -90 and 90, longitude between -180
+    and 180. An optional ``query`` (a place name) is added as
+    ``?q=``.
+    """
+    try:
+        lat = float(latitude)
+        lon = float(longitude)
+    except (TypeError, ValueError):
+        raise ValueError(
+            f"Latitude and longitude must be numbers, got {latitude!r}, {longitude!r}."
+        ) from None
+    if not -90 <= lat <= 90:
+        raise ValueError(f"Latitude must be between -90 and 90, got {lat}.")
+    if not -180 <= lon <= 180:
+        raise ValueError(f"Longitude must be between -180 and 180, got {lon}.")
+    payload = f"geo:{lat},{lon}"
+    if query:
+        payload += f"?q={_url_quote(query)}"
+    return payload
+
+
+def _ical_datetime(value) -> str:
+    """Normalise a start/end value to ``YYYYMMDDTHHMMSS``.
+
+    Accepts a ``datetime`` (naive, taken as local time) or a string
+    already in that shape, with an optional trailing ``Z``.
+    """
+    from datetime import datetime
+
+    if isinstance(value, datetime):
+        return value.strftime("%Y%m%dT%H%M%S")
+    text = str(value).strip()
+    if len(text) == 15 and text[8] == "T" and text[:8].isdigit() and text[9:].isdigit():
+        return text
+    if len(text) == 16 and text.endswith("Z") and text[8] == "T" and text[:8].isdigit() and text[9:15].isdigit():
+        return text
+    raise ValueError(
+        "Start and end must be datetimes or 'YYYYMMDDTHHMMSS' strings, "
+        f"got {value!r}."
+    )
+
+
+def _ical_escape(text: str) -> str:
+    """Escape commas, semicolons and newlines for iCalendar text."""
+    return (
+        text.replace("\\", "\\\\")
+        .replace(";", "\\;")
+        .replace(",", "\\,")
+        .replace("\n", "\\n")
+    )
+
+
+def calendar_payload(
+    title: str,
+    start,
+    end,
+    location: str | None = None,
+    description: str | None = None,
+) -> str:
+    """Build a VCALENDAR payload for a calendar-event QR code.
+
+    Phones that scan it offer to add the event. ``start`` and
+    ``end`` are datetimes or ``YYYYMMDDTHHMMSS`` strings, and the
+    end must be after the start.
+    """
+    if not title or not title.strip():
+        raise ValueError("A calendar event needs a title.")
+    start_text = _ical_datetime(start)
+    end_text = _ical_datetime(end)
+    if end_text <= start_text:
+        raise ValueError("A calendar event must end after it starts.")
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "BEGIN:VEVENT",
+        f"SUMMARY:{_ical_escape(title.strip())}",
+        f"DTSTART:{start_text}",
+        f"DTEND:{end_text}",
+    ]
+    if location:
+        lines.append(f"LOCATION:{_ical_escape(location.strip())}")
+    if description:
+        lines.append(f"DESCRIPTION:{_ical_escape(description.strip())}")
+    lines.append("END:VEVENT")
+    lines.append("END:VCALENDAR")
+    return "\r\n".join(lines)
