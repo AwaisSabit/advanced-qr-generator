@@ -22,7 +22,8 @@ class QRConfig:
     can be harder for scanners to read, so verification is the
     honest check. ``eye_shape`` is the shape of the three finder
     (eye) patterns: ``square`` (the default), ``rounded`` or
-    ``circle``.
+    ``circle``. ``frame_text`` adds a caption line under the code
+    ("Scan me"); it is a PNG feature and does not apply to SVG.
     """
 
     data: str
@@ -37,6 +38,7 @@ class QRConfig:
     gradient: str | None = None
     gradient_colors: tuple[str, str] | None = None
     eye_shape: str = "square"
+    frame_text: str | None = None
 
     def __post_init__(self):
         if not self.data:
@@ -72,4 +74,6 @@ class QRConfig:
                 "Eye shape must be one of square, rounded or circle, "
                 f"got {self.eye_shape!r}."
             )
+        if self.frame_text is not None and not self.frame_text.strip():
+            raise ValueError("A frame caption must not be empty.")
 

@@ -68,6 +68,8 @@ def _add_style_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--eye-shape", default="square",
                         choices=["square", "rounded", "circle"],
                         help="finder (eye) pattern shape (default: square)")
+    parser.add_argument("--frame", default=None,
+                        help="caption line under the code, e.g. 'Scan me' (PNG only)")
     parser.add_argument("--output", "-o", default=None,
                         help="file to write (.svg for vector, otherwise PNG)")
 
@@ -97,6 +99,7 @@ def _config_from_args(args, data: str) -> QRConfig:
         gradient=args.gradient,
         gradient_colors=_gradient_colors(args),
         eye_shape=args.eye_shape,
+        frame_text=args.frame,
     )
 
 
