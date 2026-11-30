@@ -10,6 +10,8 @@ Subcommands
 ``sms``       a text-message code (``sms:``)
 ``batch``     many codes at once from a CSV or JSON file
 ``info``      facts about the code a piece of data would produce
+``read``      decode a QR code from an image file
+``verify``    check a QR image decodes to an expected value
 
 Every code subcommand takes the same styling options: error
 correction level, colours, module shape, logo, box size and
@@ -23,6 +25,7 @@ import sys
 
 from qrforge import __version__
 from qrforge.batch import run_batch
+from qrforge.decode import decode_qr_image, decode_qr_image_multi
 from qrforge.generator import describe_qr, render_terminal, save_qr
 from qrforge.models import QRConfig
 from qrforge.payloads import (
@@ -141,6 +144,11 @@ def build_parser() -> argparse.ArgumentParser:
     info = sub.add_parser("info", help="Facts about a QR code for some data.")
     info.add_argument("data", help="text or URL to inspect")
     info.add_argument("--error-correction", default="M", choices=["L", "M", "Q", "H"])
+
+    read = sub.add_parser("read", help="Decode a QR code from an image file.")
+    read.add_argument("image", help="PNG or JPG file holding a QR code")
+    read.add_argument("--multiple", action="store_true",
+                      help="decode every QR code in the image, one per line")
     return parser
 
 
@@ -175,6 +183,21 @@ def main(argv=None) -> int:
             for path in written:
                 print(f"Saved QR code to {path}")
             print(f"Generated {len(written)} QR code(s) in {args.output_dir}")
+            return 0
+        if args.command == "read":
+            if args.multiple:
+                found = decode_qr_image_multi(args.image)
+                if not found:
+                    print(f"No QR code found in {args.image}", file=sys.stderr)
+                    return 1
+                for text in found:
+                    print(text)
+                return 0
+            text = decode_qr_image(args.image)
+            if text is None:
+                print(f"No QR code found in {args.image}", file=sys.stderr)
+                return 1
+            print(text)
             return 0
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)
