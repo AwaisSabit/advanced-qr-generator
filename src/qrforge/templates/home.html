@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}QRForge — Home{% endblock %}
+{% block content %}
+<h1>QRForge</h1>
+<p>An advanced QR code generator — now with a web demo. Generate
+styled codes, read codes back from images, make dynamic codes
+whose target can change without reprinting, and run a batch.</p>
+<ul>
+  <li><a href="/generate">Generate</a> — text, URLs and payloads with
+      colours, gradients, shapes, logos and frames.</li>
+  <li><a href="/read">Read &amp; verify</a> — upload a QR image, see
+      what it holds, and check it against an expected value.</li>
+  <li><a href="/dynamic">Dynamic QRs</a> — create, list, retarget and
+      expire short redirect codes.</li>
+  <li><a href="/batch">Batch</a> — upload a CSV and download a ZIP of
+      QR images.</li>
+  <li><a href="/gallery">Gallery</a> — example codes for Mugazi Kitchen,
+      TICZEN, WiFi and a contact card.</li>
+</ul>
+<p>Everything here uses the same <code>qrforge</code> library as the
+command line tool — see the README for the CLI.</p>
+{% endblock %}

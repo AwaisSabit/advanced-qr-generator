@@ -25,6 +25,7 @@ dependencies = [
     "qrcode[pil]>=8",
     "Pillow>=10",
     "opencv-python-headless>=4.8",
+    "Flask>=3",
 ]
 
 [project.optional-dependencies]
@@ -38,6 +39,9 @@ Homepage = "https://github.com/AwaisSabit/advanced-qr-generator"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+qrforge = ["templates/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -270,6 +270,12 @@ def build_parser() -> argparse.ArgumentParser:
 
     templates = sub.add_parser(
         "templates", help="List the available style templates.")
+
+    web = sub.add_parser("web", help="Run the QRForge web demo.")
+    web.add_argument("--host", default="127.0.0.1",
+                     help="host to listen on (default: 127.0.0.1)")
+    web.add_argument("--port", type=int, default=5000,
+                     help="port to listen on (default: 5000)")
     return parser
 
 
@@ -451,6 +457,13 @@ def main(argv=None) -> int:
                     f"{field}={value}" for field, value in settings.items()
                 )
                 print(f"{name}: {details}")
+            return 0
+        if args.command == "web":
+            from qrforge.web import run_app
+
+            print(f"QRForge web demo on http://{args.host}:{args.port}")
+            print("Press Ctrl+C to stop.")
+            run_app(args.host, args.port)
             return 0
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)

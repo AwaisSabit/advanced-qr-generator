@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}QRForge — Expired{% endblock %}
+{% block content %}
+<h1>This QR code has expired</h1>
+<p>Dynamic QR <strong>{{ code_id }}</strong> passed its expiry date,
+so it no longer leads anywhere. Ask whoever printed it for a fresh
+code.</p>
+<p><a href="/">Back to QRForge home</a></p>
+{% endblock %}

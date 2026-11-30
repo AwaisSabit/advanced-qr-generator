@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}QRForge{% endblock %}</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 760px;
+           margin: 2rem auto; padding: 0 1rem; color: #222; }
+    nav a { margin-right: 1rem; }
+    h1 { font-size: 1.6rem; }
+    label { display: block; margin: 0.6rem 0 0.2rem; font-weight: 600; }
+    input, select, textarea { width: 100%; padding: 0.45rem;
+                              box-sizing: border-box; }
+    button { margin-top: 1rem; padding: 0.6rem 1.2rem; font-size: 1rem;
+             cursor: pointer; }
+    .qr { margin: 1rem 0; text-align: center; }
+    .qr img { max-width: 100%; border: 1px solid #ddd; padding: 0.5rem; }
+    .pass { color: #1a7f37; font-weight: 700; }
+    .fail { color: #b3261e; font-weight: 700; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border: 1px solid #ddd; padding: 0.4rem 0.6rem; text-align: left; }
+    .error { color: #b3261e; }
+  </style>
+</head>
+<body>
+  <nav>
+    <a href="/">Home</a>
+    <a href="/generate">Generate</a>
+    <a href="/read">Read &amp; verify</a>
+    <a href="/dynamic">Dynamic QRs</a>
+    <a href="/batch">Batch</a>
+    <a href="/gallery">Gallery</a>
+  </nav>
+  <hr>
+  {% block content %}{% endblock %}
+</body>
+</html>
