@@ -26,6 +26,15 @@ import sys
 from qrforge import __version__
 from qrforge.batch import run_batch
 from qrforge.decode import decode_qr_image, decode_qr_image_multi
+from qrforge.dynamic import (
+    DEFAULT_BASE_URL,
+    create_record,
+    get_record,
+    is_expired,
+    list_records,
+    resolve_record,
+    retarget_record,
+)
 from qrforge.generator import describe_qr, render_terminal, save_qr
 from qrforge.verify import verify_qr_image
 from qrforge.models import QRConfig
@@ -217,6 +226,20 @@ def build_parser() -> argparse.ArgumentParser:
         "verify", help="Check a QR image decodes to an expected value.")
     verify.add_argument("image", help="PNG or JPG file holding a QR code")
     verify.add_argument("expected", help="the text the code should hold")
+
+    dynamic = sub.add_parser(
+        "dynamic", help="Dynamic QR codes with changeable targets.")
+    dyn_sub = dynamic.add_subparsers(dest="dynamic_command", required=True)
+    create = dyn_sub.add_parser(
+        "create", help="Create a dynamic QR code.")
+    create.add_argument("url", help="the target URL the code points at for now")
+    create.add_argument("--name", default=None, help="a name for this code")
+    create.add_argument("--expires", default=None,
+                        help="expiry date, YYYY-MM-DD")
+    create.add_argument("--base-url", default=DEFAULT_BASE_URL,
+                        help="base URL of the redirect service "
+                             "(default: http://127.0.0.1:5000)")
+    _add_style_args(create)
     return parser
 
 
@@ -298,6 +321,25 @@ def main(argv=None) -> int:
                 print(f"FAIL: {args.image} decodes to {decoded!r}, "
                       f"not {args.expected!r}.", file=sys.stderr)
             return 1
+        if args.command == "dynamic":
+            if args.dynamic_command == "create":
+                record = create_record(
+                    args.url, name=args.name, expires=args.expires,
+                    base_url=args.base_url,
+                )
+                config = _config_from_args(args, record["redirect_url"])
+                print(f"Dynamic QR {record['id']} created.")
+                print(f"Redirect URL: {record['redirect_url']}")
+                print(f"Target: {record['target']}")
+                if record["expires"]:
+                    print(f"Expires: {record['expires']}")
+                if args.output:
+                    path = save_qr(config, args.output)
+                    print(f"Saved QR code to {path}")
+                else:
+                    print(render_terminal(config))
+                return 0
+            return 2
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)
             info = describe_qr(config)
