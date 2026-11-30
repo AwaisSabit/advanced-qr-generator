@@ -244,6 +244,11 @@ def build_parser() -> argparse.ArgumentParser:
     resolve = dyn_sub.add_parser(
         "resolve", help="Show the current target of a dynamic QR code.")
     resolve.add_argument("id", help="the short ID of the dynamic QR code")
+
+    retarget = dyn_sub.add_parser(
+        "retarget", help="Point a dynamic QR code at a new target.")
+    retarget.add_argument("id", help="the short ID of the dynamic QR code")
+    retarget.add_argument("url", help="the new target URL")
     return parser
 
 
@@ -355,6 +360,19 @@ def main(argv=None) -> int:
                     print(f"No dynamic QR with ID {args.id!r}.",
                           file=sys.stderr)
                 return 1
+            if args.dynamic_command == "retarget":
+                old = get_record(args.id)
+                if old is None:
+                    print(f"No dynamic QR with ID {args.id!r}.",
+                          file=sys.stderr)
+                    return 1
+                record = retarget_record(args.id, args.url)
+                print(f"Dynamic QR {args.id} retargeted.")
+                print(f"Old target: {old['target']}")
+                print(f"New target: {record['target']}")
+                print("The printed code stays the same — "
+                      "no reprint needed.")
+                return 0
             return 2
         if args.command == "info":
             config = QRConfig(args.data, error_correction=args.error_correction)
