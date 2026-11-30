@@ -1,5 +1,11 @@
 # QRForge — Advanced QR Code Generator
 
+**Version 2.0.0** — read codes back, verify them, style them
+further, make dynamic codes that can change target without
+reprinting, and use the Flask web demo.
+
+> Built as part of a 30-day portfolio challenge, Nov–Dec 2026.
+
 Generate QR codes in Python for text, URLs, WiFi networks, contacts
 (vCard), email, phone numbers, SMS, map locations, calendar events,
 WhatsApp chats and payments — with colours, gradients, module shapes,
@@ -44,6 +50,25 @@ that in one small, tested command line tool and Python library.
   `phone`, `sms`, `geo`, `event`, `whatsapp`, `upi`, `payment`,
   `batch`, `info`, `read`, `verify`, `dynamic`, `scans`,
   `templates` and `web` subcommands
+
+## What's new in 2.0.0
+
+- **Read and verify.** `qrforge read` decodes a QR code from an
+  image file (OpenCV), and `qrforge verify` checks it against an
+  expected value — every generated code can now prove it scans.
+- **More styling.** Gradient fills (vertical, horizontal, radial,
+  square), custom finder-eye shapes (rounded, circle) and
+  "Scan me" caption frames.
+- **More payloads.** Map locations, calendar events, WhatsApp
+  chats, UPI payments and payment links.
+- **Dynamic QRs.** Short redirect IDs whose target can change
+  without reprinting, with expiry dates, a local scan log and a
+  `qrforge scans` report.
+- **Templates.** Branded presets for Mugazi Kitchen and TICZEN,
+  plus your own in `qrforge.toml`.
+- **Web demo.** `qrforge web` serves a browser front end with
+  generate, read, dynamic QRs, batch ZIP download and a gallery
+  — and it serves the dynamic redirect URLs.
 
 ## Stack
 
