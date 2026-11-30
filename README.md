@@ -1,9 +1,12 @@
 # QRForge — Advanced QR Code Generator
 
 Generate QR codes in Python for text, URLs, WiFi networks, contacts
-(vCard), email, phone numbers and SMS — with colours, module shapes,
-a logo in the centre, PNG, SVG and terminal output, and batch
-generation from CSV or JSON files.
+(vCard), email, phone numbers, SMS, map locations, calendar events,
+WhatsApp chats and payments — with colours, gradients, module shapes,
+custom finder eyes, a logo in the centre, "Scan me" frames, PNG, SVG
+and terminal output, batch generation from CSV or JSON files — and
+read QR codes back from image files, with self-verification that a
+generated code really scans.
 
 > Built as part of a 30-day portfolio challenge, Nov–Dec 2026.
 
@@ -17,15 +20,22 @@ that in one small, tested command line tool and Python library.
 ## Features
 
 - Text and URL QR codes with four error correction levels (L, M, Q, H)
-- Styled codes: custom colours, rounded, square, dot, gapped and bar modules
+- Styled codes: custom colours, gradients, rounded, square, dot, gapped
+  and bar modules, and custom finder-eye shapes (square, rounded, circle)
+- "Scan me" frames with a caption line under the code
 - WiFi QR codes (WPA, WEP, open networks, hidden SSID)
 - vCard contact QR codes
 - Email, phone and SMS QR codes
+- Map location (geo:) and calendar event (VCALENDAR) QR codes
+- WhatsApp chat and payment (UPI and payment-link) QR codes
 - Logo embedded in the centre of a code (use error correction H)
 - PNG, SVG and terminal output
 - Batch generation from CSV and JSON files
+- Read QR codes back from image files (`read`) and verify a code
+  decodes to an expected value (`verify`)
 - Command line interface with `generate`, `wifi`, `vcard`, `email`,
-  `phone`, `sms`, `batch` and `info` subcommands
+  `phone`, `sms`, `geo`, `event`, `whatsapp`, `upi`, `payment`,
+  `batch`, `info`, `read` and `verify` subcommands
 
 ## Stack
 
@@ -33,6 +43,8 @@ that in one small, tested command line tool and Python library.
 - [qrcode](https://github.com/lincolnloop/python-qrcode) (`qrcode[pil]`)
   for all QR encoding (version 8.2)
 - [Pillow](https://python-pillow.org/) for image rendering and logos
+- [OpenCV](https://opencv.org/) (`opencv-python-headless`) for reading
+  QR codes back from images
 - pytest for tests
 
 ## Install
@@ -87,18 +99,53 @@ qrforge phone "+92 300 1234567" --output call.png
 qrforge sms "+92 300 1234567" --message "Hello!" --output text.png
 ```
 
-### Styling and logos
+### Styling, gradients, eyes and logos
 
 ```bash
 qrforge generate "https://github.com/AwaisSabit" --output styled.png \
     --shape dots --fill "#1a5276" --error-correction H --logo logo.png
+qrforge generate "https://example.com" --output gradient.png \
+    --gradient vertical --gradient-colors "#1a5276,#2980b9"
+qrforge generate "https://example.com" --output eyes.png \
+    --shape rounded --eye-shape circle
+qrforge generate "https://example.com" --output framed.png \
+    --frame "Scan me"
 ```
 
 Module shapes: `square`, `rounded`, `dots`, `gapped`, `bars`,
-`bars-horizontal`. Colours are names (`navy`) or hex (`#1a5276`).
+`bars-horizontal`. Gradients: `vertical`, `horizontal`, `radial`,
+`square` — each fades between two colours given with
+`--gradient-colors`. Eye shapes: `square`, `rounded`, `circle`.
+Colours are names (`navy`) or hex (`#1a5276`).
 Error correction: `L` (7% recovery), `M` (15%), `Q` (25%),
 `H` (30%). Use `H` (or at least `Q`) with a logo, since the logo
-covers the centre modules.
+covers the centre modules. Frames and logos are PNG features;
+SVG output stays a plain vector code.
+
+### Map locations, calendar events, WhatsApp and payments
+
+```bash
+qrforge geo --lat 31.5204 --lon 74.3587 --query "Lahore" --output place.png
+qrforge event --title "Family dinner" --start 20261225T190000 \
+    --end 20261225T210000 --location "Lahore" --output dinner.png
+qrforge whatsapp "+92 300 1234567" --message "Hello!" --output chat.png
+qrforge upi --payee-id "shop@bank" --name "Mugazi Kitchen" \
+    --amount 250 --note "Malai Boti Pizza" --output pay.png
+qrforge payment "https://example.com/pay/123" --output pay.png
+```
+
+### Reading and verifying
+
+```bash
+qrforge read website.png
+qrforge verify website.png "https://example.com"
+```
+
+`read` prints the text a QR image holds (or reports that no code
+could be found). `verify` prints PASS when the image decodes to
+the expected value and FAIL — with the text it actually holds —
+when it does not. Both exit with code 1 when the code cannot be
+read or does not match.
 
 ### Batch generation
 
@@ -158,9 +205,11 @@ python examples/demo.py        # writes examples/output/*.png and *.svg
 python -m pytest -q
 ```
 
-69 tests cover core generation, error correction levels, styling,
-WiFi/vCard/email/phone/SMS payload formats, logo embedding, SVG
-and terminal output, batch generation and every CLI subcommand.
+128 tests cover core generation, error correction levels, styling,
+gradients, finder eyes and frames, WiFi/vCard/email/phone/SMS/
+geo/calendar/WhatsApp/UPI/payment payload formats, logo embedding,
+SVG and terminal output, decoding and self-verification, batch
+generation and every CLI subcommand.
 
 ## Limitations
 
@@ -169,13 +218,16 @@ and terminal output, batch generation and every CLI subcommand.
   (the `qrcode` library raises an error in that case).
 - A logo in the centre covers part of the code, so use error
   correction level H (or at least Q) with a logo.
-- SVG output is a single-colour vector code; styled module shapes
-  and colours are a PNG feature.
+- SVG output is a single-colour vector code; styled module shapes,
+  gradients, eye shapes, logos and frames are PNG features.
 - This version of the `qrcode` library (8.2) has no separate
-  eye-pattern (finder) drawers, so the finder patterns use the
-  same module shape as the rest of the code.
-- QRForge encodes payloads; it cannot read a QR code back from an
-  image — scanning needs a phone camera or a decoder library.
+  eye-pattern (finder) drawers, so QRForge redraws the finder
+  patterns itself for the rounded and circle eye shapes.
+- Reading a code back needs a clear, high-contrast image.
+  Verification is most reliable on standard-styled codes:
+  gradients, rounded modules, logos and frames can make decoding
+  fail, and `verify` reports that honestly instead of claiming
+  the code scans. When in doubt, verify before printing.
 
 ## License
 
