@@ -36,6 +36,7 @@ from qrforge.dynamic import (
     retarget_record,
 )
 from qrforge.generator import describe_qr, render_terminal, save_qr
+from qrforge.scans import code_id_from_text, log_scan
 from qrforge.verify import verify_qr_image
 from qrforge.models import QRConfig
 from qrforge.payloads import (
@@ -221,6 +222,8 @@ def build_parser() -> argparse.ArgumentParser:
     read.add_argument("image", help="PNG or JPG file holding a QR code")
     read.add_argument("--multiple", action="store_true",
                       help="decode every QR code in the image, one per line")
+    read.add_argument("--log", action="store_true",
+                      help="record each decoded code in the local scan log")
 
     verify = sub.add_parser(
         "verify", help="Check a QR image decodes to an expected value.")
@@ -317,12 +320,16 @@ def main(argv=None) -> int:
                     return 1
                 for text in found:
                     print(text)
+                    if args.log:
+                        log_scan(code_id_from_text(text), "read")
                 return 0
             text = decode_qr_image(args.image)
             if text is None:
                 print(f"No QR code found in {args.image}", file=sys.stderr)
                 return 1
             print(text)
+            if args.log:
+                log_scan(code_id_from_text(text), "read")
             return 0
         if args.command == "verify":
             passed, decoded = verify_qr_image(args.image, args.expected)
