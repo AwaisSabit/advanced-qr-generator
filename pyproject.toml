@@ -24,6 +24,7 @@ classifiers = [
 dependencies = [
     "qrcode[pil]>=8",
     "Pillow>=10",
+    "opencv-python-headless>=4.8",
 ]
 
 [project.optional-dependencies]

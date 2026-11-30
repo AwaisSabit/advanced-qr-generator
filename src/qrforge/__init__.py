@@ -13,6 +13,7 @@ Library example::
     save_qr(config, "wifi.png")
 """
 
+from qrforge.decode import decode_qr_image
 from qrforge.generator import describe_qr, generate_image, render_terminal, save_qr
 from qrforge.models import QRConfig
 from qrforge.payloads import (
@@ -28,6 +29,7 @@ __version__ = "1.0.0"
 __all__ = [
     "__version__",
     "QRConfig",
+    "decode_qr_image",
     "describe_qr",
     "generate_image",
     "render_terminal",
