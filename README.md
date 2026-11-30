@@ -33,9 +33,17 @@ that in one small, tested command line tool and Python library.
 - Batch generation from CSV and JSON files
 - Read QR codes back from image files (`read`) and verify a code
   decodes to an expected value (`verify`)
+- Dynamic QR codes: short redirect IDs whose target can change
+  without reprinting, with expiry dates and a local scan log
+  (`dynamic`, `scans`)
+- Branded templates (`mugazi`, `ticzen` and your own in
+  `qrforge.toml`) with `--template`
+- A Flask web demo (`qrforge web`): generate, read, dynamic QRs,
+  batch and a gallery, all in the browser
 - Command line interface with `generate`, `wifi`, `vcard`, `email`,
   `phone`, `sms`, `geo`, `event`, `whatsapp`, `upi`, `payment`,
-  `batch`, `info`, `read` and `verify` subcommands
+  `batch`, `info`, `read`, `verify`, `dynamic`, `scans`,
+  `templates` and `web` subcommands
 
 ## Stack
 
@@ -45,6 +53,7 @@ that in one small, tested command line tool and Python library.
 - [Pillow](https://python-pillow.org/) for image rendering and logos
 - [OpenCV](https://opencv.org/) (`opencv-python-headless`) for reading
   QR codes back from images
+- [Flask](https://flask.palletsprojects.com/) for the web demo
 - pytest for tests
 
 ## Install
@@ -134,6 +143,60 @@ qrforge upi --payee-id "shop@bank" --name "Mugazi Kitchen" \
 qrforge payment "https://example.com/pay/123" --output pay.png
 ```
 
+### Dynamic QR codes, scan log and templates
+
+```bash
+qrforge dynamic create "https://example.com/menu" --name "Mugazi menu" \
+    --output menu.png
+qrforge dynamic resolve <id>
+qrforge dynamic retarget <id> "https://example.com/new-menu"
+qrforge dynamic list
+qrforge dynamic create "https://example.com/promo" \
+    --expires 2026-12-31 --output promo.png
+qrforge scans
+qrforge templates
+qrforge generate "https://example.com" --template mugazi --output brand.png
+```
+
+A dynamic code points at a short redirect URL
+(`http://127.0.0.1:5000/r/<id>`) served by the web demo, so the
+target can change without reprinting the code. An expired code
+resolves to an expiry notice, never to its old target. Every
+redirect hit is written to the local scan log, and `qrforge
+scans` reports totals per code, scans per day and the
+most-scanned code. The registry and the scan log live in
+`~/.qrforge/` and are never committed to git.
+
+Templates bundle a brand's styling: `mugazi` (Mugazi Kitchen)
+and `ticzen` (TICZEN) ship with QRForge, and `qrforge.toml`
+(see `examples/qrforge.toml`) adds your own. A style flag given
+on the command line wins over the template.
+
+### Web demo
+
+```bash
+qrforge web
+```
+
+Then open http://127.0.0.1:5000 in a browser:
+
+- **Generate** — text, URLs and every payload type, with colours,
+  gradients, shapes, eye shapes, logo upload, frames and templates.
+  The page shows a live preview and verifies the code decodes.
+- **Read & verify** — upload a QR image, see what it holds, and
+  check it against an expected value.
+- **Dynamic QRs** — create, list, retarget and delete dynamic
+  codes, with a QR preview for each.
+- **Batch** — upload a CSV or JSON file and download a ZIP of
+  PNG images.
+- **Gallery** — example codes for the Mugazi Kitchen menu, the
+  TICZEN store, guest WiFi and a contact card.
+
+The web demo serves the dynamic redirect URLs, so a printed
+dynamic code works while the demo is running. Use
+`qrforge web --host 0.0.0.0 --port 5000` to reach it from
+another device on the same network.
+
 ### Reading and verifying
 
 ```bash
@@ -205,11 +268,13 @@ python examples/demo.py        # writes examples/output/*.png and *.svg
 python -m pytest -q
 ```
 
-128 tests cover core generation, error correction levels, styling,
+190 tests cover core generation, error correction levels, styling,
 gradients, finder eyes and frames, WiFi/vCard/email/phone/SMS/
 geo/calendar/WhatsApp/UPI/payment payload formats, logo embedding,
-SVG and terminal output, decoding and self-verification, batch
-generation and every CLI subcommand.
+SVG and terminal output, decoding and self-verification, dynamic
+QRs with retargeting and expiry, the scan log and report,
+templates, batch generation, the Flask web routes and every CLI
+subcommand.
 
 ## Limitations
 
@@ -228,6 +293,13 @@ generation and every CLI subcommand.
   gradients, rounded modules, logos and frames can make decoding
   fail, and `verify` reports that honestly instead of claiming
   the code scans. When in doubt, verify before printing.
+- A dynamic QR code only redirects while the web demo is running
+  and reachable at the base URL it was created with
+  (default http://127.0.0.1:5000). The registry and scan log are
+  local to one machine: moving to another machine needs the
+  `~/.qrforge/` files copied over.
+- The web demo is a local demo server, not a production service:
+  it has no login, no rate limiting and no HTTPS of its own.
 
 ## License
 

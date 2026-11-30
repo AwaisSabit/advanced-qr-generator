@@ -1,0 +1,23 @@
+# Example QRForge template file.
+#
+# Copy this file to qrforge.toml in your working directory (or to
+# ~/.qrforge/qrforge.toml) and use a template with --template:
+#
+#   qrforge generate "https://example.com" --template corner --output shop.png
+
+[templates.corner]
+fill_color = "#1a5276"
+back_color = "white"
+module_shape = "dots"
+eye_shape = "circle"
+frame_text = "Corner Shop - Scan me"
+error_correction = "H"
+
+[templates.promo]
+fill_color = "#7b2d8b"
+back_color = "white"
+module_shape = "rounded"
+eye_shape = "rounded"
+gradient = "radial"
+gradient_colors = ["#7b2d8b", "#e67e22"]
+frame_text = "Scan me"
