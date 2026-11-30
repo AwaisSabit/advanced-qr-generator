@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}QRForge — Dynamic QRs{% endblock %}
+{% block content %}
+<h1>Dynamic QR codes</h1>
+<p>A dynamic code points at a short redirect URL
+(<code>/r/&lt;id&gt;</code>). Change the target any time and the
+printed code keeps working — no reprint needed.</p>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if created %}
+<p>Created dynamic QR <strong>{{ created.id }}</strong> — redirect
+URL <code>{{ created.redirect_url }}</code>.</p>
+{% endif %}
+
+<h2>Create one</h2>
+<form method="post" action="/dynamic">
+  <input type="hidden" name="action" value="create">
+  <label for="target">Target URL</label>
+  <input type="text" name="target" id="target" placeholder="https://example.com/menu">
+  <label for="name">Name (optional)</label>
+  <input type="text" name="name" id="name">
+  <label for="expires">Expiry date (optional, YYYY-MM-DD)</label>
+  <input type="text" name="expires" id="expires">
+  <button type="submit">Create dynamic QR</button>
+</form>
+
+<h2>Your dynamic codes</h2>
+{% if records %}
+<table>
+  <tr><th>Code</th><th>ID</th><th>Target</th><th>Status</th><th>Expires</th><th>Change target</th><th></th></tr>
+  {% for record in records %}
+  <tr>
+    <td><img src="{{ previews[record.id] }}" alt="QR for {{ record.id }}" width="90"></td>
+    <td>{{ record.id }}{% if record.name %}<br><small>{{ record.name }}</small>{% endif %}</td>
+    <td><a href="{{ record.target }}">{{ record.target }}</a><br>
+        <small><code>{{ record.redirect_url }}</code></small></td>
+    <td>{{ statuses[record.id] }}</td>
+    <td>{{ record.expires or "-" }}</td>
+    <td>
+      <form method="post" action="/dynamic">
+        <input type="hidden" name="action" value="retarget">
+        <input type="hidden" name="id" value="{{ record.id }}">
+        <input type="text" name="new_target" placeholder="New target URL">
+        <button type="submit">Retarget</button>
+      </form>
+    </td>
+    <td>
+      <form method="post" action="/dynamic">
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="id" value="{{ record.id }}">
+        <button type="submit">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+{% else %}
+<p>No dynamic QR codes yet — create one above.</p>
+{% endif %}
+{% endblock %}

@@ -241,6 +241,52 @@ def create_app() -> Flask:
             expected=expected, passed=passed, error=error,
         )
 
+    @app.route("/dynamic", methods=["GET", "POST"])
+    def dynamic_page():
+        from qrforge.dynamic import (
+            create_record,
+            delete_record,
+            is_expired,
+            list_records,
+            retarget_record,
+        )
+
+        error = None
+        created = None
+        if request.method == "POST":
+            action = request.form.get("action")
+            try:
+                if action == "create":
+                    created = create_record(
+                        request.form.get("target") or "",
+                        name=request.form.get("name") or None,
+                        expires=request.form.get("expires") or None,
+                    )
+                elif action == "retarget":
+                    retarget_record(
+                        request.form.get("id") or "",
+                        request.form.get("new_target") or "",
+                    )
+                elif action == "delete":
+                    delete_record(request.form.get("id") or "")
+            except (ValueError, KeyError) as exc:
+                error = str(exc)
+        records = list_records()
+        previews = {
+            record["id"]: qr_image_data_uri(
+                QRConfig(record["redirect_url"], error_correction="H")
+            )
+            for record in records
+        }
+        statuses = {
+            record["id"]: ("EXPIRED" if is_expired(record) else "active")
+            for record in records
+        }
+        return render_template(
+            "dynamic.html", records=records, previews=previews,
+            statuses=statuses, error=error, created=created,
+        )
+
     @app.route("/r/<code_id>")
     def redirect_code(code_id: str):
         status, target = resolve_record(code_id)
